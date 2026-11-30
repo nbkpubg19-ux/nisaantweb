@@ -1,0 +1,11 @@
+rk-tech-ceramic-lab/
+├── index.html              # Home Page (Hero, Live Kiln Simulation, 6 Benefits, Showcase, Lab Banner)
+├── product.html            # Half Fired Clay Setter Plate (Interactive Surface Inspector, Specs, ROI Table)
+├── lab-services.html       # Ceramic Lab Testing Services (Overview, 100% Lab-Verified, 6 Capabilities)
+├── about.html              # About Us (Story, Single-Product Philosophy, MNC Partner Pillars)
+├── contact.html            # Contact Us & B2B Sample Request (Direct Contact, 3-Step Trial, B2B Form)
+├── css/
+│   ├── styles.css          # Full, readable, mobile-first Design System & Components
+│   └── styles.min.css      # Minified production CSS
+└── js/
+    └── main.js             # Mobile Menu, Interactive Plate Inspector, Form Handler, Scroll Reveal, Back-to-Top
