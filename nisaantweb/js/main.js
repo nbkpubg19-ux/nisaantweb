@@ -1,353 +1,170 @@
-/* =============================================================================
-   R.K. TECH CERAMIC LAB — Main Script (readable source)
-   -----------------------------------------------------------------------------
-   Modules:
-   1. Mobile navigation (ARIA-aware hamburger menu)
-   2. Back-to-top button
-   3. Scroll-reveal animations (respects prefers-reduced-motion)
-   4. Interactive plate surface inspector (product page)
-   5. B2B inquiry form → WhatsApp / Email hand-off (contact page)
-   A minified build of this file lives at js/main.min.js
-   ========================================================================== */
+/**
+ * R.K. Tech Ceramic Lab - Main Application Script
+ * Handles:
+ * 1. Accessible Mobile Hamburger Navigation Drawer
+ * 2. Interactive Dual-Surface Plate Inspector (Product Page)
+ * 3. B2B Sample & Quotation Request Form (Email)
+ * 4. Back-to-Top Button & Scroll Reveal Animations
+ */
 
-(function () {
-  "use strict";
+document.addEventListener('DOMContentLoaded', () => {
+  initMobileNavigation();
+  initSurfaceInspector();
+  initB2BInquiryForm();
+  initBackToTop();
+  initScrollReveal();
+});
 
-  var prefersReducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  );
+/**
+ * 1. Accessible Mobile Menu Toggle
+ */
+function initMobileNavigation() {
+  const toggleBtn = document.getElementById('mobile-menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
 
-  /* ---------------------------------------------------------------------------
-     1. MOBILE NAVIGATION
-     ------------------------------------------------------------------------ */
-  function initMobileNav() {
-    var toggle = document.querySelector("[data-nav-toggle]");
-    var menu = document.getElementById("mobile-menu");
-    if (!toggle || !menu) return;
+  if (!toggleBtn || !mobileMenu) return;
 
-    function setOpen(open) {
-      toggle.setAttribute("aria-expanded", String(open));
-      menu.hidden = !open;
-      var label = open ? "Close main menu" : "Open main menu";
-      toggle.setAttribute("aria-label", label);
+  toggleBtn.addEventListener('click', () => {
+    const isExpanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+    toggleBtn.setAttribute('aria-expanded', String(!isExpanded));
+    mobileMenu.classList.toggle('is-open', !isExpanded);
+  });
+
+  // Close mobile menu on Escape key
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && mobileMenu.classList.contains('is-open')) {
+      toggleBtn.setAttribute('aria-expanded', 'false');
+      mobileMenu.classList.remove('is-open');
+      toggleBtn.focus();
     }
+  });
+}
 
-    toggle.addEventListener("click", function () {
-      setOpen(toggle.getAttribute("aria-expanded") !== "true");
-    });
+/**
+ * 2. Interactive Dual-Surface Plate Inspector (product.html)
+ */
+function initSurfaceInspector() {
+  const btnFront = document.getElementById('btn-surface-front');
+  const btnBack = document.getElementById('btn-surface-back');
+  const box = document.getElementById('interactive-plate-box');
+  const label = document.getElementById('plate-surface-label');
+  const desc = document.getElementById('plate-surface-desc');
 
-    // Close when a link inside the drawer is chosen
-    menu.addEventListener("click", function (event) {
-      if (event.target.closest("a")) setOpen(false);
-    });
+  if (!btnFront || !btnBack || !box || !label || !desc) return;
 
-    // Close on Escape and return focus to the toggle
-    document.addEventListener("keydown", function (event) {
-      if (
-        event.key === "Escape" &&
-        toggle.getAttribute("aria-expanded") === "true"
-      ) {
-        setOpen(false);
-        toggle.focus();
-      }
-    });
-
-    // Close the drawer when switching to the desktop breakpoint
-    var desktopQuery = window.matchMedia("(min-width: 64rem)");
-    var onBreakpoint = function (event) {
-      if (event.matches) setOpen(false);
-    };
-    if (desktopQuery.addEventListener) {
-      desktopQuery.addEventListener("change", onBreakpoint);
-    } else if (desktopQuery.addListener) {
-      desktopQuery.addListener(onBreakpoint);
+  function setPlateSurface(side) {
+    if (side === 'front') {
+      box.className = 'inspector-plate clay-front-texture';
+      label.textContent = 'Front Side: Smooth Friction-Free Contact Surface';
+      desc.innerHTML =
+        '<strong>Front Side:</strong> Ultra-smooth, uniform clay surface supports the sanitaryware base without sticking, preventing bottom cracks and alumina wash defects.';
+      btnFront.setAttribute('aria-pressed', 'true');
+      btnBack.setAttribute('aria-pressed', 'false');
+    } else {
+      box.className = 'inspector-plate clay-back-waffle';
+      label.textContent = 'Back Side: Reinforced Diamond Waffle Grid';
+      desc.innerHTML =
+        '<strong>Back Side:</strong> Precision diamond-ribbed grid architecture increases mechanical strength and promotes uniform thermal gas flow under the setter plate.';
+      btnFront.setAttribute('aria-pressed', 'false');
+      btnBack.setAttribute('aria-pressed', 'true');
     }
   }
 
-  /* ---------------------------------------------------------------------------
-     2. BACK-TO-TOP BUTTON
-     ------------------------------------------------------------------------ */
-  function initBackToTop() {
-    var button = document.querySelector("[data-back-to-top]");
-    if (!button) return;
+  btnFront.addEventListener('click', () => setPlateSurface('front'));
+  btnBack.addEventListener('click', () => setPlateSurface('back'));
+}
 
-    var THRESHOLD = 480;
+/**
+ * 3. B2B Inquiry & Sample Request Form (contact.html)
+ */
+function initB2BInquiryForm() {
+  const form = document.getElementById('b2b-form');
 
-    function update() {
-      button.classList.toggle("is-visible", window.scrollY > THRESHOLD);
-    }
+  if (!form) return;
 
-    window.addEventListener("scroll", update, { passive: true });
-    update();
-
-    button.addEventListener("click", function () {
-      window.scrollTo({
-        top: 0,
-        behavior: prefersReducedMotion.matches ? "auto" : "smooth",
-      });
-      // Move keyboard focus to the top of the document
-      var header = document.querySelector(".site-header");
-      if (header) {
-        header.setAttribute("tabindex", "-1");
-        header.focus({ preventScroll: true });
-      }
-    });
-  }
-
-  /* ---------------------------------------------------------------------------
-     3. SCROLL REVEAL (progressive enhancement)
-        Content stays visible when JS is unavailable or motion is reduced.
-     ------------------------------------------------------------------------ */
-  function initScrollReveal() {
-    var targets = document.querySelectorAll(".reveal");
-    if (!targets.length) return;
-
-    function show(el) {
-      el.classList.add("is-visible");
-    }
-
-    var supportsObserver =
-      "IntersectionObserver" in window && !prefersReducedMotion.matches;
-
-    // No observer support or user prefers reduced motion → show everything.
-    if (!supportsObserver) {
-      targets.forEach(show);
-      return;
-    }
-
-    var observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            show(entry.target);
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
-    );
-
-    // Immediate pass: reveal anything already inside the viewport on load
-    // (also guarantees content shows if observer callbacks are throttled).
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    targets.forEach(function (el) {
-      var rect = el.getBoundingClientRect();
-      if (rect.top < vh && rect.bottom > 0) {
-        show(el);
-      } else {
-        observer.observe(el);
-      }
-    });
-
-    // Failsafe sweep: if observer callbacks never run (background/throttled
-    // rendering), reveal any element that has scrolled into view anyway.
-    function sweep() {
-      var height = window.innerHeight || document.documentElement.clientHeight;
-      targets.forEach(function (el) {
-        if (el.classList.contains("is-visible")) return;
-        var rect = el.getBoundingClientRect();
-        if (rect.top < height + 80 && rect.bottom > -80) {
-          show(el);
-          observer.unobserve(el);
-        }
-      });
-    }
-
-    setTimeout(sweep, 1200);
-
-    var sweepPending = false;
-    window.addEventListener(
-      "scroll",
-      function () {
-        if (sweepPending) return;
-        sweepPending = true;
-        setTimeout(function () {
-          sweepPending = false;
-          sweep();
-        }, 150);
-      },
-      { passive: true }
-    );
-  }
-
-  /* ---------------------------------------------------------------------------
-     4. PLATE SURFACE INSPECTOR (product page)
-     ------------------------------------------------------------------------ */
-  function initSurfaceInspector() {
-    var box = document.getElementById("plate-box");
-    var label = document.getElementById("plate-label");
-    var desc = document.getElementById("plate-desc");
-    var buttons = document.querySelectorAll("[data-surface]");
-    if (!box || !label || !desc || !buttons.length) return;
-
-    var content = {
-      front: {
-        texture: "clay-front-texture",
-        label: "Front Side: Smooth Friction-Free Contact Surface",
-        desc: "<strong>Front Side:</strong> Ultra-smooth, uniform clay surface supports the sanitaryware base without sticking, preventing bottom cracks and alumina wash defects.",
-      },
-      back: {
-        texture: "clay-back-waffle",
-        label: "Back Side: Reinforced Diamond Waffle Grid",
-        desc: "<strong>Back Side:</strong> Precision diamond-ribbed grid architecture increases mechanical strength and promotes uniform thermal gas flow under the setter plate.",
-      },
-    };
-
-    buttons.forEach(function (button) {
-      button.addEventListener("click", function () {
-        var side = button.getAttribute("data-surface");
-        var data = content[side];
-        if (!data) return;
-
-        box.classList.remove("clay-front-texture", "clay-back-waffle");
-        box.classList.add(data.texture);
-        label.textContent = data.label;
-        desc.innerHTML = data.desc;
-
-        buttons.forEach(function (other) {
-          other.setAttribute(
-            "aria-pressed",
-            String(other === button)
-          );
-        });
-      });
-    });
-  }
-
-  /* ---------------------------------------------------------------------------
-     5. B2B INQUIRY FORM → WHATSAPP / EMAIL
-     ------------------------------------------------------------------------ */
-  function getFormSummary(form) {
-    var value = function (id) {
-      var el = form.querySelector("#" + id);
-      return el ? el.value.trim() : "";
-    };
-
-    var checkedSizes = Array.prototype.map
-      .call(
-        form.querySelectorAll('input[name="size"]:checked'),
-        function (cb) {
-          return cb.value;
-        }
-      )
-      .join(", ");
-
-    var name = value("f-name");
-    var company = value("f-company");
-    var role = value("f-role");
-    var phone = value("f-phone");
-    var message = value("f-message");
+  function getFormSummary() {
+    const name = document.getElementById('f-name')?.value.trim() || '';
+    const company = document.getElementById('f-company')?.value.trim() || '';
+    const role = document.getElementById('f-role')?.value.trim() || '';
+    const email = document.getElementById('f-email')?.value.trim() || '';
+    const message = document.getElementById('f-message')?.value.trim() || '';
+    const checkedSizes =
+      Array.from(document.querySelectorAll('input[name="size"]:checked'))
+        .map((cb) => cb.value)
+        .join(', ') || 'Not specified';
+    const checkedThicknesses =
+      Array.from(document.querySelectorAll('input[name="thickness"]:checked'))
+        .map((cb) => cb.value)
+        .join(', ') || 'Not specified';
 
     return {
-      name: name,
-      company: company,
-      role: role,
-      phone: phone,
-      message: message,
-      sizes: checkedSizes || "Not specified",
-      text:
-        "Hello R.K. Tech Ceramic Lab,\n\nNew Website Inquiry:\n• Name: " +
-        name +
-        "\n• Company: " +
-        company +
-        "\n• Designation: " +
-        (role || "N/A") +
-        "\n• Phone: " +
-        phone +
-        "\n• Interested Sizes: " +
-        (checkedSizes || "Not specified") +
-        "\n• Details: " +
-        (message || "Requesting trial sample / quotation."),
+      name,
+      company,
+      role,
+      email,
+      checkedSizes,
+      checkedThicknesses,
+      message,
+      text: `Hello R.K. Tech Ceramic Lab,\n\nNew Website Inquiry:\n• Name: ${name}\n• Company: ${company}\n• Designation: ${role || 'N/A'}\n• Email: ${email}\n• Interested Sizes: ${checkedSizes}\n• Thickness: ${checkedThicknesses}\n• Details: ${message || 'Requesting trial sample / quotation.'}`
     };
   }
 
-  function initInquiryForm() {
-    var form = document.getElementById("b2b-form");
-    if (!form) return;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = getFormSummary();
+    const subject = `Setter Plate Inquiry from ${data.company} (${data.name})`;
+    const mailtoUrl = `mailto:rktechceramic@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(data.text)}`;
+    window.location.href = mailtoUrl;
+  });
+}
 
-    var status = document.getElementById("form-status");
+/**
+ * 4. Back-to-Top Button
+ */
+function initBackToTop() {
+  const backToTopBtn = document.getElementById('back-to-top');
+  if (!backToTopBtn) return;
 
-    function showStatus(message, type) {
-      if (!status) return;
-      status.textContent = message;
-      status.className = "form-status is-visible form-status--" + type;
-    }
-
-    // WhatsApp (form submit)
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (window.scrollY > 360) {
+        backToTopBtn.classList.add('is-visible');
+      } else {
+        backToTopBtn.classList.remove('is-visible');
       }
-      var data = getFormSummary(form);
-      var url =
-        "https://wa.me/919998113888?text=" + encodeURIComponent(data.text);
-      window.open(url, "_blank", "noopener,noreferrer");
-      showStatus(
-        "Opening WhatsApp with your inquiry details… If nothing happens, use the Email button instead.",
-        "success"
-      );
-    });
+    },
+    { passive: true }
+  );
 
-    // Email (explicit button)
-    var emailBtn = document.getElementById("send-email");
-    if (emailBtn) {
-      emailBtn.addEventListener("click", function () {
-        var data = getFormSummary(form);
+  backToTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
 
-        if (!data.name || !data.company) {
-          showStatus(
-            "Please enter your Name and Company Name first.",
-            "error"
-          );
-          var firstInvalid = !data.name
-            ? form.querySelector("#f-name")
-            : form.querySelector("#f-company");
-          if (firstInvalid) firstInvalid.focus();
-          return;
+/**
+ * 5. Animated Section Reveals on Scroll
+ */
+function initScrollReveal() {
+  const revealElements = document.querySelectorAll('.reveal-on-scroll');
+  if (!revealElements.length) return;
+
+  if (!('IntersectionObserver' in window)) {
+    revealElements.forEach((el) => el.classList.add('is-revealed'));
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries, obs) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-revealed');
+          obs.unobserve(entry.target);
         }
-
-        var subject =
-          "Setter Plate Inquiry from " + data.company + " (" + data.name + ")";
-        var mailto =
-          "mailto:rktechceramic@gmail.com?subject=" +
-          encodeURIComponent(subject) +
-          "&body=" +
-          encodeURIComponent(data.text);
-        window.location.href = mailto;
-        showStatus("Opening your email app with the inquiry…", "success");
       });
-    }
-  }
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+  );
 
-  /* ---------------------------------------------------------------------------
-     6. COPYRIGHT YEAR
-     ------------------------------------------------------------------------ */
-  function initYear() {
-    var nodes = document.querySelectorAll("[data-year]");
-    if (!nodes.length) return;
-    var year = String(new Date().getFullYear());
-    nodes.forEach(function (el) {
-      el.textContent = year;
-    });
-  }
-
-  /* ---------------------------------------------------------------------------
-     BOOT
-     ------------------------------------------------------------------------ */
-  function boot() {
-    initMobileNav();
-    initBackToTop();
-    initScrollReveal();
-    initSurfaceInspector();
-    initInquiryForm();
-    initYear();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
-})();
+  revealElements.forEach((el) => observer.observe(el));
+}
